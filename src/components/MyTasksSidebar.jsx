@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { CheckSquareIcon, ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 function MyTasksSidebar() {
 
     const user = { id: 'user_1' }
+    const userId = user?.id || '';
 
     const { currentWorkspace } = useSelector((state) => state.workspace);
     const [showMyTasks, setShowMyTasks] = useState(false);
@@ -26,19 +27,18 @@ function MyTasksSidebar() {
         }
     };
 
-    const fetchUserTasks = () => {
-        const userId = user?.id || '';
+    const fetchUserTasks = useCallback(() => {
         if (!userId || !currentWorkspace) return;
         const currentWorkspaceTasks = currentWorkspace.projects.flatMap((project) => {
             return project.tasks.filter((task) => task?.assignee?.id === userId);
         });
 
         setMyTasks(currentWorkspaceTasks);
-    }
+    }, [currentWorkspace, userId]);
 
     useEffect(() => {
         fetchUserTasks()
-    }, [currentWorkspace])
+    }, [currentWorkspace, fetchUserTasks])
 
     return (
         <div className="mt-6 px-3">

@@ -1,26 +1,69 @@
 import { format } from "date-fns";
-import { Plus, Save } from "lucide-react";
+import { Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import { updateProject, deleteProject } from "../features/workspaceSlice";
+import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 import AddProjectMember from "./AddProjectMember";
 
 export default function ProjectSettings({ project }) {
 
     const [formData, setFormData] = useState({
-        name: "New Website Launch",
-        description: "Initial launch for new web platform.",
+        name: "",
+        description: "",
         status: "PLANNING",
         priority: "MEDIUM",
-        start_date: "2025-09-10",
-        end_date: "2025-10-15",
-        progress: 30,
+        start_date: null,
+        end_date: null,
+        progress: 0,
     });
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [deletePending, setDeletePending] = useState(false);
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!project) {
+            toast.error("No project to update.");
+            return;
+        }
+        setIsSubmitting(true);
+        const updatedProject = {
+            ...project,
+            name: formData.name,
+            description: formData.description,
+            status: formData.status,
+            priority: formData.priority,
+            start_date:
+                formData.start_date instanceof Date
+                    ? formData.start_date.toISOString()
+                    : formData.start_date,
+            end_date:
+                formData.end_date instanceof Date
+                    ? formData.end_date.toISOString()
+                    : formData.end_date,
+            progress: Number(formData.progress),
+            updatedAt: new Date().toISOString(),
+        };
+        dispatch(updateProject(updatedProject));
+        setIsSubmitting(false);
+        toast.success("Project updated.");
+    };
 
+    const handleDelete = () => {
+        if (!project) return;
+        if (!window.confirm(`Are you sure you want to delete "${project.name}"? All tasks will be removed.`)) {
+            return;
+        }
+        setDeletePending(true);
+        dispatch(deleteProject(project.id));
+        toast.success("Project deleted.");
+        setDeletePending(false);
+        navigate('/projects');
     };
 
     useEffect(() => {
@@ -78,11 +121,11 @@ export default function ProjectSettings({ project }) {
                     <div className="space-y-4 grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <label className={labelClasses}>Start Date</label>
-                            <input type="date" value={format(formData.start_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, start_date: new Date(e.target.value) })} className={inputClasses} />
+                            <input type="date" value={formData.start_date ? format(formData.start_date, "yyyy-MM-dd") : ""} onChange={(e) => setFormData({ ...formData, start_date: e.target.value ? new Date(e.target.value) : null })} className={inputClasses} />
                         </div>
                         <div className="space-y-2">
                             <label className={labelClasses}>End Date</label>
-                            <input type="date" value={format(formData.end_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, end_date: new Date(e.target.value) })} className={inputClasses} />
+                            <input type="date" value={formData.end_date ? format(formData.end_date, "yyyy-MM-dd") : ""} onChange={(e) => setFormData({ ...formData, end_date: e.target.value ? new Date(e.target.value) : null })} className={inputClasses} />
                         </div>
                     </div>
 
@@ -93,9 +136,14 @@ export default function ProjectSettings({ project }) {
                     </div>
 
                     {/* Save Button */}
-                    <button type="submit" disabled={isSubmitting} className="ml-auto flex items-center text-sm justify-center gap-2 bg-gradient-to-br from-blue-500 to-blue-600 text-white px-4 py-2 rounded" >
-                        <Save className="size-4" /> {isSubmitting ? "Saving..." : "Save Changes"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button type="submit" disabled={isSubmitting} className="flex items-center text-sm justify-center gap-2 bg-gradient-to-br from-blue-500 to-blue-600 text-white px-4 py-2 rounded" >
+                            <Save className="size-4" /> {isSubmitting ? "Saving..." : "Save Changes"}
+                        </button>
+                        <button type="button" onClick={handleDelete} disabled={deletePending} className="flex items-center text-sm justify-center gap-2 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded" >
+                            <Trash2 className="size-4" /> {deletePending ? "Deleting..." : "Delete Project"}
+                        </button>
+                    </div>
                 </form>
             </div>
 

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { XIcon } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addProject } from "../features/workspaceSlice";
+import toast from "react-hot-toast";
 
 const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
@@ -19,10 +21,56 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
     });
 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const dispatch = useDispatch();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
+        if (!currentWorkspace) {
+            toast.error("No workspace selected.");
+            return;
+        }
+        if (!formData.name.trim()) {
+            toast.error("Project name is required.");
+            return;
+        }
+        setIsSubmitting(true);
+        const projectId = "proj_" + Date.now();
+        const newProject = {
+            id: projectId,
+            name: formData.name.trim(),
+            description: formData.description,
+            priority: formData.priority,
+            status: formData.status,
+            start_date: formData.start_date,
+            end_date: formData.end_date,
+            team_lead: formData.team_lead,
+            workspaceId: currentWorkspace.id,
+            progress: Number(formData.progress) || 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            tasks: [],
+            members: formData.team_members.map((email, i) => ({
+                id: "pm_" + projectId + "_" + i,
+                userId: email,
+                projectId,
+                user: { id: email, name: email.split("@")[0], email, image: null },
+            })),
+        };
+        dispatch(addProject(newProject));
+        setIsSubmitting(false);
+        setIsDialogOpen(false);
+        setFormData({
+            name: "",
+            description: "",
+            status: "PLANNING",
+            priority: "MEDIUM",
+            start_date: "",
+            end_date: "",
+            team_members: [],
+            team_lead: "",
+            progress: 0,
+        });
+        toast.success("Project created.");
     };
 
     const removeTeamMember = (email) => {
@@ -118,9 +166,9 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                         >
                             <option value="">Add team members</option>
                             {currentWorkspace?.members
-                                ?.filter((email) => !formData.team_members.includes(email))
+                                ?.filter((member) => !formData.team_members.includes(member.user.email))
                                 .map((member) => (
-                                    <option key={member.user.email} value={member.email}>
+                                    <option key={member.user.email} value={member.user.email}>
                                         {member.user.email}
                                     </option>
                                 ))}

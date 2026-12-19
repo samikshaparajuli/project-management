@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addProjectMember } from "../features/workspaceSlice";
 import { useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const AddProjectMember = ({ isDialogOpen, setIsDialogOpen }) => {
 
@@ -16,10 +18,44 @@ const AddProjectMember = ({ isDialogOpen, setIsDialogOpen }) => {
 
     const [email, setEmail] = useState('');
     const [isAdding, setIsAdding] = useState(false);
+    const dispatch = useDispatch();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
+        if (!currentWorkspace) {
+            toast.error("No workspace selected.");
+            return;
+        }
+        if (!project) {
+            toast.error("Project not found.");
+            return;
+        }
+        if (!email) {
+            toast.error("Please select a member.");
+            return;
+        }
+        const alreadyMember = project.members.some((m) => m.user.email === email);
+        if (alreadyMember) {
+            toast.error("This member is already in the project.");
+            return;
+        }
+        const workspaceMember = currentWorkspace.members.find((m) => m.user.email === email);
+        if (!workspaceMember) {
+            toast.error("Selected member not found in workspace.");
+            return;
+        }
+        setIsAdding(true);
+        const member = {
+            id: "pm_" + Date.now(),
+            userId: workspaceMember.userId,
+            projectId: id,
+            user: workspaceMember.user,
+        };
+        dispatch(addProjectMember({ projectId: id, member }));
+        setIsAdding(false);
+        setEmail("");
+        setIsDialogOpen(false);
+        toast.success("Member added to project.");
     };
 
     if (!isDialogOpen) return null;

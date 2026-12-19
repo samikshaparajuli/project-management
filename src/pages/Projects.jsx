@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { Plus, Search, FolderOpen } from "lucide-react";
 import ProjectCard from "../components/ProjectCard";
 import CreateProjectDialog from "../components/CreateProjectDialog";
+import { useSearchParams } from "react-router-dom";
 
 export default function Projects() {
     
@@ -10,15 +11,16 @@ export default function Projects() {
         (state) => state?.workspace?.currentWorkspace?.projects || []
     );
 
+    const [searchParams] = useSearchParams();
     const [filteredProjects, setFilteredProjects] = useState([]);
-    const [searchTerm, setSearchTerm] = useState("");
+    const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [filters, setFilters] = useState({
         status: "ALL",
         priority: "ALL",
     });
 
-    const filterProjects = () => {
+    const filterProjects = useCallback(() => {
         let filtered = projects;
 
         if (searchTerm) {
@@ -40,11 +42,11 @@ export default function Projects() {
         }
 
         setFilteredProjects(filtered);
-    };
+    }, [projects, searchTerm, filters]);
 
     useEffect(() => {
         filterProjects();
-    }, [projects, searchTerm, filters]);
+    }, [projects, searchTerm, filters, filterProjects]);
 
     return (
         <div className="space-y-6 max-w-6xl mx-auto">

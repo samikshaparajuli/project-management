@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Calendar as CalendarIcon } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addTask } from "../features/workspaceSlice";
 import { format } from "date-fns";
+import toast from "react-hot-toast";
 
 export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, projectId }) {
     const currentWorkspace = useSelector((state) => state.workspace?.currentWorkspace || null);
@@ -19,10 +21,60 @@ export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, pr
         due_date: "",
     });
 
+    const dispatch = useDispatch();
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-
-
+        if (!currentWorkspace) {
+            toast.error("No workspace selected.");
+            return;
+        }
+        if (!formData.title.trim()) {
+            toast.error("Task title is required.");
+            return;
+        }
+        if (!formData.due_date) {
+            toast.error("Due date is required.");
+            return;
+        }
+        const project = currentWorkspace?.projects.find((p) => p.id === projectId);
+        if (!project) {
+            toast.error("Project not found.");
+            return;
+        }
+        setIsSubmitting(true);
+        const taskId = "task_" + Date.now();
+        const assignee = formData.assigneeId
+            ? project.members.find((m) => m.user.id === formData.assigneeId)?.user
+            : null;
+        const newTask = {
+            id: taskId,
+            projectId,
+            title: formData.title.trim(),
+            description: formData.description,
+            type: formData.type,
+            status: formData.status,
+            priority: formData.priority,
+            assigneeId: formData.assigneeId,
+            due_date: formData.due_date,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            assignee,
+            comments: [],
+        };
+        dispatch(addTask(newTask));
+        setIsSubmitting(false);
+        setShowCreateTask(false);
+        setFormData({
+            title: "",
+            description: "",
+            type: "TASK",
+            status: "TODO",
+            priority: "MEDIUM",
+            assigneeId: "",
+            due_date: "",
+        });
+        toast.success("Task created.");
     };
 
     return showCreateTask ? (

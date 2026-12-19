@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Mail, UserPlus } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addWorkspaceMember } from "../features/workspaceSlice";
+import toast from "react-hot-toast";
 
 const InviteMemberDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
@@ -10,10 +12,45 @@ const InviteMemberDialog = ({ isDialogOpen, setIsDialogOpen }) => {
         email: "",
         role: "org:member",
     });
+    const dispatch = useDispatch();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
+        if (!currentWorkspace) {
+            toast.error("No workspace selected.");
+            return;
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            toast.error("Please enter a valid email address.");
+            return;
+        }
+        const alreadyMember = currentWorkspace.members.some(
+            (m) => m.userId === formData.email || m.user?.email === formData.email
+        );
+        if (alreadyMember) {
+            toast.error("This member is already in the workspace.");
+            return;
+        }
+        setIsSubmitting(true);
+        const member = {
+            id: "wm_" + Date.now(),
+            userId: formData.email,
+            workspaceId: currentWorkspace.id,
+            message: "",
+            role: formData.role === "org:admin" ? "ADMIN" : "MEMBER",
+            user: {
+                id: formData.email,
+                name: formData.email.split("@")[0],
+                email: formData.email,
+                image: null,
+            },
+        };
+        dispatch(addWorkspaceMember({ member }));
+        setIsSubmitting(false);
+        setFormData({ email: "", role: "org:member" });
+        setIsDialogOpen(false);
+        toast.success("Member invited.");
     };
 
     if (!isDialogOpen) return null;
